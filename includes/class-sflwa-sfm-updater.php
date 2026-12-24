@@ -32,16 +32,17 @@ if ( ! class_exists( 'SFLWA_SFM_Updater' ) ) {
 		 * @return array{icons: array<string, string>, banners: array<string, string>}
 		 */
 		private function get_modal_media(): array {
-			$base_url = 'https://raw.githubusercontent.com/' . self::GITHUB_REPO . '/main/.wordpress-org/';
+			$icon_url   = 'https://southfloridawebadvisors.com/plugin-resources/sflwa-scoped-file-manager-icon-128x128.png';
+			$banner_url = 'https://southfloridawebadvisors.com/plugin-resources/sflwa-scoped-file-manager-banner-772x250.png';
 
 			return array(
 				'icons'   => array(
-					'1x' => $base_url . 'icon-128x128.png',
-					'2x' => $base_url . 'icon-256x256.png',
+					'1x' => $icon_url,
+					'2x' => $icon_url,
 				),
 				'banners' => array(
-					'low'  => $base_url . 'banner-772x250.png',
-					'high' => $base_url . 'banner-1544x500.png',
+					'low'  => $banner_url,
+					'high' => $banner_url,
 				),
 			);
 		}
@@ -206,7 +207,16 @@ if ( ! class_exists( 'SFLWA_SFM_Updater' ) ) {
 				return $source;
 			}
 
-			if ( rename( $source, $desired ) ) {
+			global $wp_filesystem;
+			if ( ! function_exists( 'WP_Filesystem' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/file.php';
+			}
+
+			if ( ! $wp_filesystem && function_exists( 'WP_Filesystem' ) ) {
+				WP_Filesystem();
+			}
+
+			if ( $wp_filesystem && $wp_filesystem->move( $source, $desired, true ) ) {
 				return $desired;
 			}
 
