@@ -18,12 +18,13 @@ if ( ! class_exists( 'SFLWA_SFM_Updater' ) ) {
 		private const CACHE_KEY   = 'sflwa_sfm_github_release';
 
 		/**
-		 * Register WordPress update and details hooks.
+		 * Register WordPress update, details, and row-meta hooks.
 		 */
 		public function __construct() {
 			add_filter( 'pre_set_site_transient_update_plugins', array( $this, 'check_for_update' ) );
 			add_filter( 'plugins_api', array( $this, 'plugins_api_details' ), 10, 3 );
 			add_filter( 'upgrader_source_selection', array( $this, 'fix_source_directory' ), 10, 4 );
+			add_filter( 'plugin_row_meta', array( $this, 'add_details_row_meta' ), 10, 2 );
 		}
 
 		/**
@@ -141,6 +142,7 @@ if ( ! class_exists( 'SFLWA_SFM_Updater' ) ) {
 					'package'      => $release['package'],
 					'icons'        => $media['icons'],
 					'banners'      => $media['banners'],
+					'tested'       => '7.2',
 					'requires'     => '7.2',
 					'requires_php' => '8.0',
 				);
@@ -175,6 +177,7 @@ if ( ! class_exists( 'SFLWA_SFM_Updater' ) ) {
 				'version'       => $release['version'],
 				'author'        => '<a href="https://southfloridawebadvisors.com/">SFLWA</a>',
 				'homepage'      => 'https://github.com/' . self::GITHUB_REPO,
+				'tested'        => '7.2',
 				'requires'      => '7.2',
 				'requires_php'  => '8.0',
 				'last_updated'  => $release['published_at'],
@@ -221,6 +224,39 @@ if ( ! class_exists( 'SFLWA_SFM_Updater' ) ) {
 			}
 
 			return $source;
+		}
+
+		/**
+		 * Add a "View details" modal link on the Plugins list table.
+		 *
+		 * @param array<int, string> $links Existing row meta links.
+		 * @param string             $file  Plugin basename.
+		 * @return array<int, string>
+		 */
+		public function add_details_row_meta( array $links, string $file ): array {
+			if ( plugin_basename( SFLWA_SFM_PLUGIN_FILE ) !== $file ) {
+				return $links;
+			}
+
+			$url = add_query_arg(
+				array(
+					'tab'       => 'plugin-information',
+					'plugin'    => self::PLUGIN_SLUG,
+					'TB_iframe' => 'true',
+					'width'     => '772',
+					'height'    => '600',
+				),
+				self_admin_url( 'plugin-install.php' )
+			);
+
+			$links[] = sprintf(
+				'<a href="%s" class="thickbox open-plugin-details-modal" aria-label="%s">%s</a>',
+				esc_url( $url ),
+				esc_attr__( 'More information about SFLWA Scoped File Manager', 'sflwa-scoped-file-manager' ),
+				esc_html__( 'View details', 'sflwa-scoped-file-manager' )
+			);
+
+			return $links;
 		}
 	}
 }
