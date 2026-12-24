@@ -1,0 +1,29 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "sflwa-scoped-file-manager/folder-explorer",
+	"version": "1.0.0",
+	"title": "SFM Folder Explorer",
+	"category": "widgets",
+	"icon": "portfolio",
+	"description": "Display a scoped file manager explorer for a folder inside the container.",
+	"textdomain": "sflwa-scoped-file-manager",
+	"attributes": {
+		"path": {
+			"type": "string",
+			"default": ""
+		},
+		"sort": {
+			"type": "string",
+			"default": "alpha"
+		},
+		"order": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false
+	},
+	"editorScript": "file:../../assets/js/sflwa-sfm-block.js"
+}
