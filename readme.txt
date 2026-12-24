@@ -4,7 +4,7 @@ Tags: file manager, documents, folder tree, shortcode, access logs
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,10 @@ This plugin does not send frontend visitor files to external services. It includ
 4. Manage files under **File Manager** and review views under **File Manager > Access Logs**.
 
 == Changelog ==
+
+= 1.1.0 =
+* Replaced `rename()` with `WP_Filesystem::move()` in `SFLWA_SFM_Updater` to normalize extracted release directories.
+* Configured WordPress plugin details modal banner and icon URLs via `SFLWA_SFM_Updater::get_modal_media()`.
 
 = 1.0.0 =
 * Added container-scoped security with `WP_CONTENT_DIR` relative roots, `realpath()` boundary checks, symlink rejection, and explicit disallowed-upload notices.
