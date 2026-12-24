@@ -6,7 +6,7 @@
  * Manages the top-level SFLWA Support menu, plugin card dashboard,
  * developer bio, registration submission, and full-width readme rendering.
  *
- * Version: 2.1.0
+ * Version: 2.2.0
  * Author: South Florida Web Advisors
  * Author URI: https://sflwa.net
  * License: GPLv2 or later
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Define handler version for version-aware loading across multiple plugins.
 if ( ! defined( 'SFLWA_SUPPORT_HANDLER_VERSION' ) ) {
-	define( 'SFLWA_SUPPORT_HANDLER_VERSION', '2.1.0' );
+	define( 'SFLWA_SUPPORT_HANDLER_VERSION', '2.2.0' );
 }
 
 // Global registry to collect registered plugins across multiple SFLWA plugins.
@@ -42,6 +42,7 @@ if ( ! function_exists( 'sflwa_register_support_page' ) ) {
 			'submenu_title' => '',
 			'description'   => '',
 			'version'       => '1.0.0',
+			'issues_url'    => '',
 		);
 
 		$args = wp_parse_args( $config, $defaults );
@@ -171,8 +172,10 @@ if ( ! class_exists( 'SFLWA_Support_Handler_Engine' ) ) {
 			?>
 			<style>
 				.sflwa-wrap { max-width: 1200px; margin: 20px 20px 20px 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif; }
-				.sflwa-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; border-bottom: 2px solid #2271b1; padding-bottom: 12px; }
+				.sflwa-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; border-bottom: 2px solid #2271b1; padding-bottom: 12px; }
 				.sflwa-header h1 { margin: 0; font-size: 24px; color: #1d2327; }
+				.sflwa-header-meta { display: flex; align-items: center; gap: 10px; }
+				.sflwa-version-badge { background: #f0f0f1; border: 1px solid #c3c4c7; border-radius: 4px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: #1d2327; white-space: nowrap; }
 
 				/* Privacy / Registration Notice Banner */
 				.sflwa-privacy-notice { background: #f0f6fc; border: 1px solid #c8d7e1; border-left: 4px solid #2271b1; border-radius: 4px; padding: 12px 16px; margin-bottom: 25px; font-size: 13px; color: #1d2327; display: flex; align-items: center; gap: 10px; }
@@ -218,6 +221,17 @@ if ( ! class_exists( 'SFLWA_Support_Handler_Engine' ) ) {
 			<div class="wrap sflwa-wrap">
 				<div class="sflwa-header">
 					<h1><?php esc_html_e( 'South Florida Web Advisors — Plugin Support Dashboard', 'sflwa-scoped-file-manager' ); ?></h1>
+					<div class="sflwa-header-meta">
+						<span class="sflwa-version-badge">
+							<?php
+							printf(
+								/* translators: %s: Support handler version. */
+								esc_html__( 'Handler v%s', 'sflwa-scoped-file-manager' ),
+								esc_html( SFLWA_SUPPORT_HANDLER_VERSION )
+							);
+							?>
+						</span>
+					</div>
 				</div>
 
 				<!-- Registration Privacy Notice -->
@@ -232,7 +246,11 @@ if ( ! class_exists( 'SFLWA_Support_Handler_Engine' ) ) {
 					if ( ! empty( $GLOBALS['sflwa_registered_plugins'] ) ) :
 						foreach ( $GLOBALS['sflwa_registered_plugins'] as $slug => $plugin ) :
 							$is_registered = get_option( 'sflwa_registered_' . sanitize_title( (string) $slug ), false );
-							$wp_forum_url  = $this->get_wp_org_forum_url( (string) $slug );
+							$issues_url    = ! empty( $plugin['issues_url'] ) ? (string) $plugin['issues_url'] : '';
+							$support_url   = '' !== $issues_url ? $issues_url : $this->get_wp_org_forum_url( (string) $slug );
+							$btn_label     = '' !== $issues_url
+								? __( 'GitHub Issues', 'sflwa-scoped-file-manager' )
+								: __( 'WP Forum', 'sflwa-scoped-file-manager' );
 							$support_page  = admin_url( 'admin.php?page=sflwa-support-' . sanitize_key( (string) $slug ) );
 							?>
 							<div class="sflwa-card">
@@ -256,10 +274,10 @@ if ( ! class_exists( 'SFLWA_Support_Handler_Engine' ) ) {
 										<?php endif; ?>
 									</div>
 
-									<!-- Support Forum Button (Right next to registration status if on WP.org) -->
-									<?php if ( $wp_forum_url ) : ?>
-										<a href="<?php echo esc_url( $wp_forum_url ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary">
-											<span class="dashicons dashicons-external" style="margin-top: 3px;"></span> <?php esc_html_e( 'WP Forum', 'sflwa-scoped-file-manager' ); ?>
+									<!-- Support Link Button (GitHub Issues if configured, otherwise WP.org Forum) -->
+									<?php if ( $support_url ) : ?>
+										<a href="<?php echo esc_url( $support_url ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary">
+											<span class="dashicons dashicons-external" style="margin-top: 3px;"></span> <?php echo esc_html( $btn_label ); ?>
 										</a>
 									<?php endif; ?>
 
@@ -302,7 +320,7 @@ if ( ! class_exists( 'SFLWA_Support_Handler_Engine' ) ) {
 						echo wp_kses_post(
 							sprintf(
 								/* translators: %s: Support email link. */
-								__( 'Please use the WordPress forum if you need support, or if you\'d like to reach out to me directly, you can email me at: %s.', 'sflwa-scoped-file-manager' ),
+								__( 'Please open a GitHub issue for self-hosted plugins or use the WordPress forum for listed plugins if you need support, or reach out directly at: %s.', 'sflwa-scoped-file-manager' ),
 								'<a href="mailto:plugins@sflwa.net"><strong>plugins@sflwa.net</strong></a>'
 							)
 						);
@@ -323,7 +341,11 @@ if ( ! class_exists( 'SFLWA_Support_Handler_Engine' ) ) {
 		public function render_plugin_support_page( $plugin ) {
 			$slug          = (string) $plugin['plugin_slug'];
 			$is_registered = get_option( 'sflwa_registered_' . sanitize_title( $slug ), false );
-			$wp_forum_url  = $this->get_wp_org_forum_url( $slug );
+			$issues_url    = ! empty( $plugin['issues_url'] ) ? (string) $plugin['issues_url'] : '';
+			$support_url   = '' !== $issues_url ? $issues_url : $this->get_wp_org_forum_url( $slug );
+			$btn_label     = '' !== $issues_url
+				? __( 'GitHub Issues', 'sflwa-scoped-file-manager' )
+				: __( 'WordPress.org Forum', 'sflwa-scoped-file-manager' );
 			$readme_path   = dirname( (string) $plugin['plugin_file'] ) . '/readme.txt';
 			?>
 			<div class="wrap sflwa-wrap">
@@ -342,7 +364,7 @@ if ( ! class_exists( 'SFLWA_Support_Handler_Engine' ) ) {
 					</a>
 				</div>
 
-				<!-- Top Registration & Forum Bar -->
+				<!-- Top Registration & Support Bar -->
 				<div class="sflwa-reg-bar">
 					<div class="sflwa-reg-bar-text">
 						<span class="dashicons dashicons-info" style="color: #2271b1;"></span>
@@ -361,10 +383,10 @@ if ( ! class_exists( 'SFLWA_Support_Handler_Engine' ) ) {
 							<?php endif; ?>
 						</div>
 
-						<!-- Forum Link Right Next to Registration -->
-						<?php if ( $wp_forum_url ) : ?>
-							<a href="<?php echo esc_url( $wp_forum_url ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary">
-								<span class="dashicons dashicons-external" style="margin-top: 3px;"></span> <?php esc_html_e( 'WordPress.org Forum', 'sflwa-scoped-file-manager' ); ?>
+						<!-- Support Link Right Next to Registration -->
+						<?php if ( $support_url ) : ?>
+							<a href="<?php echo esc_url( $support_url ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary">
+								<span class="dashicons dashicons-external" style="margin-top: 3px;"></span> <?php echo esc_html( $btn_label ); ?>
 							</a>
 						<?php endif; ?>
 					</div>
