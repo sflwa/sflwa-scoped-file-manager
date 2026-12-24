@@ -4,7 +4,7 @@ Tags: file manager, documents, folder tree, shortcode, access logs
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,6 +56,9 @@ This plugin does not send frontend visitor files to external services. It includ
 
 == Changelog ==
 
+= 1.1.1 =
+* Fixed Tested and Plugin Details
+
 = 1.1.0 =
 * Replaced `rename()` with `WP_Filesystem::move()` in `SFLWA_SFM_Updater` to normalize extracted release directories.
 * Configured WordPress plugin details modal banner and icon URLs via `SFLWA_SFM_Updater::get_modal_media()`.
@@ -67,3 +70,7 @@ This plugin does not send frontend visitor files to external services. It includ
 * Fixed `[sfm_folder]` tree and scoped subfolder (`path`) rendering, added `sort` (`alpha`/`date`) and `order` (`asc`/`desc`) parameters, and opened document views in a new tab (`noopener noreferrer`).
 * Routed document views through `admin-ajax.php?action=sflwa_sfm_view_doc` with `nopriv` support, real-file validation against injected/missing paths, access logging, CSV export, and `wp_safe_redirect()` with a scoped `allowed_redirect_hosts` filter.
 * Added the dynamic `SFM Folder Explorer` WordPress block (`blocks/folder-explorer/block.json`), Elementor widget (`SFLWA_SFM_Folder_Widget`), and root-level `sflwa-support-handler.php` integration.
+
+
+== Thank You ==
+Thank you to WebCami to supporting me
