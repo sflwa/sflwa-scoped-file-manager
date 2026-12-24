@@ -3,7 +3,7 @@
  * Plugin Name:       SFLWA Scoped File Manager
  * Plugin URI:        https://github.com/sflwa/sflwa-scoped-file-manager
  * Description:       Scoped file manager for WordPress restricted to wp-content or deeper.
- * Version:           1.1.1
+ * Version:           1.1.2
  * Requires at least: 7.2
  * Requires PHP:      8.0
  * Author:            South Florida Web Advisors
@@ -52,6 +52,7 @@ if ( function_exists( 'sflwa_register_support_page' ) ) {
 			'submenu_title' => 'Scoped File Manager',
 			'description'   => 'Scoped file and folder manager confined within wp-content, with [sfm_folder] explorer, block and Elementor integrations, and access logging.',
 			'version'       => SFLWA_SFM_VERSION,
+			'issues_url'    => 'https://github.com/sflwa/sflwa-scoped-file-manager/issues',
 		)
 	);
 }
