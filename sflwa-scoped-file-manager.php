@@ -3,10 +3,10 @@
  * Plugin Name:       SFLWA Scoped File Manager
  * Plugin URI:        https://github.com/sflwa/sflwa-scoped-file-manager
  * Description:       Scoped file manager for WordPress restricted to wp-content or deeper.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 7.2
  * Requires PHP:      8.0
- * Author:            SFLWA
+ * Author:            South Florida Web Advisors
  * Author URI:        https://southfloridawebadvisors.com/
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
