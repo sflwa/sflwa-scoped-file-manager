@@ -12,7 +12,7 @@
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       sflwa-scoped-file-manager
  */
- 
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -29,6 +29,11 @@ require_once SFLWA_SFM_PLUGIN_DIR . 'includes/class-sflwa-sfm-tracker.php';
 require_once SFLWA_SFM_PLUGIN_DIR . 'includes/class-sflwa-sfm-explorer.php';
 require_once SFLWA_SFM_PLUGIN_DIR . 'includes/class-sflwa-sfm-admin.php';
 require_once SFLWA_SFM_PLUGIN_DIR . 'includes/class-sflwa-sfm-integrations.php';
+
+$sflwa_sfm_updater = SFLWA_SFM_PLUGIN_DIR . 'includes/class-sflwa-sfm-updater.php';
+if ( file_exists( $sflwa_sfm_updater ) ) {
+	require_once $sflwa_sfm_updater;
+}
 
 // Include the shared support handler from the plugin root.
 $sflwa_support_handler = SFLWA_SFM_PLUGIN_DIR . 'sflwa-support-handler.php';
