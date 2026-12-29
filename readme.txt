@@ -4,7 +4,7 @@ Tags: file manager, documents, folder tree, shortcode, access logs
 Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,9 @@ This plugin does not send frontend visitor files to external services. It includ
 4. Manage files under **File Manager** and review views under **File Manager > Access Logs**.
 
 == Changelog ==
+= 1.3.0 =
+* Added Download Button to admin and right mouse click / context menu
+
 = 1.2.0 = 
 * Fix for files with spaces already on the server
 
