@@ -5,7 +5,7 @@
  * @package    SFLWA_Scoped_File_Manager
  * @subpackage Includes
  * @version    0.1.0
- * @file-ver   0.1.5
+ * @file-ver   0.1.6
  * @since      0.1.0
  * @author     SFLWA
  * @license    GPL-2.0-or-later
@@ -46,6 +46,13 @@ class SFLWA_SFM_Admin {
 	public const PICKER_NONCE_ACTION = 'sflwa_sfm_picker_nonce';
 
 	/**
+	 * Nonce action for admin file downloads.
+	 *
+	 * @var string
+	 */
+	public const DOWNLOAD_NONCE_ACTION = 'sflwa_sfm_admin_download_nonce';
+
+	/**
 	 * Container security/path helper.
 	 *
 	 * @var SFLWA_SFM_Container
@@ -62,6 +69,7 @@ class SFLWA_SFM_Admin {
 		add_action( 'admin_init', [ $this, 'handle_settings_save' ] );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_admin_assets' ] );
 		add_action( 'wp_ajax_sflwa_sfm_browse_wp_content', [ $this, 'ajax_browse_wp_content' ] );
+		add_action( 'wp_ajax_sflwa_sfm_admin_download', [ $this, 'ajax_download_file' ] );
 	}
 
 	/**
@@ -193,6 +201,55 @@ class SFLWA_SFM_Admin {
 	}
 
 	/**
+	 * AJAX/GET handler for downloading a single scoped file from the admin workspace.
+	 *
+	 * @return void
+	 */
+	public function ajax_download_file(): void {
+		check_ajax_referer( self::DOWNLOAD_NONCE_ACTION, 'nonce' );
+
+		if ( ! is_user_logged_in() || ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Unauthorized.', 'sflwa-scoped-file-manager' ), 403 );
+		}
+
+		$rel_path = isset( $_REQUEST['rel_path'] ) ? sanitize_text_field( wp_unslash( (string) $_REQUEST['rel_path'] ) ) : '';
+		if ( '' === $rel_path ) {
+			wp_die( esc_html__( 'Missing file path.', 'sflwa-scoped-file-manager' ), 400 );
+		}
+
+		$resolved = $this->container->resolve_in_container( $rel_path, true, 'file' );
+		if ( is_wp_error( $resolved ) ) {
+			wp_die( esc_html( $resolved->get_error_message() ), 403 );
+		}
+
+		$file_path = $resolved['target_real'];
+		if ( ! is_readable( $file_path ) ) {
+			wp_die( esc_html__( 'File is not readable.', 'sflwa-scoped-file-manager' ), 404 );
+		}
+
+		$filename = wp_basename( $file_path );
+		$filetype = wp_check_filetype_and_ext( $file_path, $filename );
+		$mime     = ! empty( $filetype['type'] ) ? (string) $filetype['type'] : 'application/octet-stream';
+		$size     = filesize( $file_path );
+
+		while ( ob_get_level() > 0 ) {
+			ob_end_clean();
+		}
+
+		nocache_headers();
+		header( 'Content-Type: ' . $mime );
+		header( 'Content-Disposition: attachment; filename="' . rawurlencode( $filename ) . '"; filename*=UTF-8\'\'' . rawurlencode( $filename ) );
+		header( 'X-Content-Type-Options: nosniff' );
+		if ( false !== $size ) {
+			header( 'Content-Length: ' . (string) $size );
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
+		readfile( $file_path );
+		exit;
+	}
+
+	/**
 	 * Enqueue admin scripts and styles on plugin admin pages.
 	 *
 	 * @param string $hook_suffix Current admin page hook suffix.
@@ -232,13 +289,14 @@ class SFLWA_SFM_Admin {
 			'sflwa-sfm-admin',
 			'sflwaSfmAdmin',
 			[
-				'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
-				'manageNonce'  => wp_create_nonce( SFLWA_SFM_Manager::NONCE_ACTION ),
-				'pickerNonce'  => wp_create_nonce( self::PICKER_NONCE_ACTION ),
-				'isManager'    => $is_manager_page ? 1 : 0,
-				'isSettings'   => $is_settings_page ? 1 : 0,
-				'wpContentLbl' => __( 'wp-content (Root)', 'sflwa-scoped-file-manager' ),
-				'i18n'         => [
+				'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
+				'manageNonce'   => wp_create_nonce( SFLWA_SFM_Manager::NONCE_ACTION ),
+				'pickerNonce'   => wp_create_nonce( self::PICKER_NONCE_ACTION ),
+				'downloadNonce' => wp_create_nonce( self::DOWNLOAD_NONCE_ACTION ),
+				'isManager'     => $is_manager_page ? 1 : 0,
+				'isSettings'    => $is_settings_page ? 1 : 0,
+				'wpContentLbl'  => __( 'wp-content (Root)', 'sflwa-scoped-file-manager' ),
+				'i18n'          => [
 					'loading'        => __( 'Loading...', 'sflwa-scoped-file-manager' ),
 					'emptyFolder'    => __( 'This folder is empty.', 'sflwa-scoped-file-manager' ),
 					'promptFolder'   => __( 'Enter new folder name:', 'sflwa-scoped-file-manager' ),
