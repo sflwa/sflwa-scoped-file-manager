@@ -1,5 +1,5 @@
 === SFLWA Scoped File Manager ===
-Contributors: sflwa, webcami
+Contributors: sflwa
 Tags: file manager, documents, folder tree, shortcode, access logs
 Requires at least: 7.2
 Tested up to: 7.2
