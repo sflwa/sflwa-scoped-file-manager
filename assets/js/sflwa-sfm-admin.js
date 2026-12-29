@@ -4,7 +4,7 @@
  * @package    SFLWA_Scoped_File_Manager
  * @subpackage Assets/JS
  * @version    0.1.0
- * @file-ver   0.1.3
+ * @file-ver   0.1.4
  * @since      0.1.0
  * @author     SFLWA
  * @license    GPL-2.0-or-later
@@ -46,14 +46,17 @@ document.addEventListener( 'DOMContentLoaded', function () {
 		const fileInputEl = document.getElementById( 'sfm-file-input' );
 		const listEl      = document.getElementById( 'sfm-manager-list' );
 
-		let currentRel   = '';
-		let parentRel    = null;
-		let rootFolders  = [];
+		let currentRel    = '';
+		let parentRel     = null;
+		let rootFolders   = [];
 		let activeFolders = [];
 		let activeFiles   = [];
-		let searchQuery  = '';
-		let searchAll    = false;
-		let draggedRel   = '';
+		let searchQuery   = '';
+		let searchAll     = false;
+		let draggedRel    = '';
+
+		// Context Menu state
+		let contextMenuEl = null;
 
 		// Action Modal state
 		let modalBackdrop = null;
@@ -61,6 +64,154 @@ document.addEventListener( 'DOMContentLoaded', function () {
 		let modalBodyEl   = null;
 		let modalConfirm  = null;
 		let onModalSubmit = null;
+
+		function ensureContextMenu() {
+			if ( contextMenuEl ) {
+				return contextMenuEl;
+			}
+
+			contextMenuEl = document.createElement( 'div' );
+			contextMenuEl.className = 'sfm-context-menu';
+			contextMenuEl.setAttribute( 'role', 'menu' );
+			contextMenuEl.style.display = 'none';
+			document.body.appendChild( contextMenuEl );
+
+			document.addEventListener( 'click', function ( e ) {
+				if ( contextMenuEl && ! contextMenuEl.contains( e.target ) ) {
+					closeContextMenu();
+				}
+			} );
+
+			document.addEventListener( 'keydown', function ( e ) {
+				if ( e.key === 'Escape' ) {
+					closeContextMenu();
+				}
+			} );
+
+			window.addEventListener( 'scroll', closeContextMenu, true );
+			window.addEventListener( 'resize', closeContextMenu );
+
+			return contextMenuEl;
+		}
+
+		function closeContextMenu() {
+			if ( contextMenuEl ) {
+				contextMenuEl.style.display = 'none';
+			}
+		}
+
+		function triggerFileDownload( relPath ) {
+			const nonce = cfg.downloadNonce || '';
+			if ( ! relPath || ! nonce ) {
+				showNotice( 'Download is not available (missing nonce or path).', 'error' );
+				return;
+			}
+
+			const url = new URL( ajaxUrl, window.location.origin );
+			url.searchParams.set( 'action', 'sflwa_sfm_admin_download' );
+			url.searchParams.set( 'nonce', nonce );
+			url.searchParams.set( 'rel_path', relPath );
+
+			const link = document.createElement( 'a' );
+			link.href = url.toString();
+			link.rel = 'noopener';
+			link.style.display = 'none';
+			document.body.appendChild( link );
+			link.click();
+			document.body.removeChild( link );
+		}
+
+		function openRowContextMenu( e, options ) {
+			e.preventDefault();
+			e.stopPropagation();
+
+			const menu = ensureContextMenu();
+			menu.textContent = '';
+
+			const items = [];
+
+			if ( ! options.isFolder ) {
+				items.push( {
+					label: 'Download',
+					icon: 'dashicons-download',
+					danger: false,
+					onClick: function () {
+						triggerFileDownload( options.relPath );
+					},
+				} );
+			}
+
+			items.push(
+				{
+					label: 'Rename',
+					icon: 'dashicons-edit',
+					danger: false,
+					onClick: function () {
+						handleRename( options.relPath, options.name );
+					},
+				},
+				{
+					label: 'Move',
+					icon: 'dashicons-move',
+					danger: false,
+					onClick: function () {
+						handleMoveModal( options.relPath, options.name );
+					},
+				},
+				{
+					label: 'Delete',
+					icon: 'dashicons-trash',
+					danger: true,
+					onClick: function () {
+						handleDelete( options.relPath, options.name );
+					},
+				}
+			);
+
+			items.forEach( function ( item ) {
+				const btn = document.createElement( 'button' );
+				btn.type = 'button';
+				btn.className = 'sfm-context-menu-item' + ( item.danger ? ' is-danger' : '' );
+				btn.setAttribute( 'role', 'menuitem' );
+
+				const ic = document.createElement( 'span' );
+				ic.className = 'dashicons ' + item.icon;
+				ic.setAttribute( 'aria-hidden', 'true' );
+
+				const lbl = document.createElement( 'span' );
+				lbl.textContent = item.label;
+
+				btn.appendChild( ic );
+				btn.appendChild( lbl );
+
+				btn.addEventListener( 'click', function ( clickEvt ) {
+					clickEvt.stopPropagation();
+					closeContextMenu();
+					item.onClick();
+				} );
+
+				menu.appendChild( btn );
+			} );
+
+			menu.style.display = 'block';
+			menu.style.left = '0px';
+			menu.style.top = '0px';
+
+			const rect = menu.getBoundingClientRect();
+			const pad  = 8;
+			let left   = e.clientX;
+			let top    = e.clientY;
+
+			if ( left + rect.width > window.innerWidth - pad ) {
+				left = Math.max( pad, window.innerWidth - rect.width - pad );
+			}
+			if ( top + rect.height > window.innerHeight - pad ) {
+				top = Math.max( pad, window.innerHeight - rect.height - pad );
+			}
+
+			menu.style.left = left + 'px';
+			menu.style.top = top + 'px';
+		}
 
 		function ensureActionModal() {
 			if ( modalBackdrop ) {
@@ -130,6 +281,7 @@ document.addEventListener( 'DOMContentLoaded', function () {
 		}
 
 		function openActionModal( titleText, confirmLabel, confirmClass, buildContentFn, submitFn ) {
+			closeContextMenu();
 			ensureActionModal();
 			modalTitleEl.textContent = titleText;
 			modalConfirm.textContent = confirmLabel;
@@ -331,6 +483,7 @@ document.addEventListener( 'DOMContentLoaded', function () {
 		}
 
 		function refreshDirectory( relPath ) {
+			closeContextMenu();
 			const targetRel = typeof relPath === 'string' ? relPath : currentRel;
 			setLoading( i18n.loading || 'Loading...' );
 
@@ -385,7 +538,12 @@ document.addEventListener( 'DOMContentLoaded', function () {
 			row.className = 'sfm-adm-card-row' + ( options.isFolder ? ' is-folder' : '' );
 			row.setAttribute( 'draggable', 'true' );
 
+			row.addEventListener( 'contextmenu', function ( e ) {
+				openRowContextMenu( e, options );
+			} );
+
 			row.addEventListener( 'dragstart', function ( e ) {
+				closeContextMenu();
 				draggedRel = options.relPath;
 				row.classList.add( 'is-dragging' );
 				if ( e.dataTransfer ) {
@@ -596,7 +754,7 @@ document.addEventListener( 'DOMContentLoaded', function () {
 			contentHead.textContent =
 				'ITEMS (' +
 				( displayFolders.length + displayFiles.length ) +
-				') • DRAG FILES HERE TO UPLOAD OR DRAG ITEMS ONTO A FOLDER TO MOVE';
+				') • RIGHT-CLICK FOR MENU • DRAG FILES TO UPLOAD OR DRAG ITEMS ONTO A FOLDER TO MOVE';
 			contentPane.appendChild( contentHead );
 
 			const listWrap = document.createElement( 'div' );
@@ -924,15 +1082,10 @@ document.addEventListener( 'DOMContentLoaded', function () {
 					modalConfirm.dataset.selectedDest = currentRel;
 					loadPickerLevel( currentRel );
 
-					// Keep latest selectedDest on submit
-					const origSubmit = onModalSubmit;
 					onModalSubmit = function () {
 						closeActionModal();
 						performMove( itemRel, selectedDest );
 					};
-					if ( typeof origSubmit === 'function' ) {
-						// no-op placeholder
-					}
 				},
 				function () {
 					closeActionModal();
