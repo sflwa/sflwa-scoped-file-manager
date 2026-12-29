@@ -88,7 +88,11 @@ class SFLWA_SFM_Container {
 					__( 'Invalid path: parent directory traversal (..) is not allowed.', 'sflwa-scoped-file-manager' )
 				);
 			}
-			$clean_parts[] = sanitize_file_name( $part );
+			$clean_part = preg_replace( '/[\x00-\x1F\x7F]/', '', $part );
+			if ( '' === $clean_part || '.' === $clean_part || '..' === $clean_part ) {
+				continue;
+			}
+			$clean_parts[] = $clean_part;
 		}
 
 		$clean_rel = implode( '/', $clean_parts );
@@ -455,16 +459,10 @@ class SFLWA_SFM_Container {
 			];
 		}
 
-		usort(
-			$folders,
-			static fn( array $a, array $b ): int => strnatcasecmp( (string) $a['name'], (string) $b['name'] )
-		);
-
 		$parent_rel = null;
 		if ( '' !== $clean_rel ) {
-			$parts      = explode( '/', $clean_rel );
-			array_pop( $parts );
-			$parent_rel = implode( '/', $parts );
+			$parent_dir = dirname( $clean_rel );
+			$parent_rel = '.' === $parent_dir ? '' : $parent_dir;
 		}
 
 		return [
