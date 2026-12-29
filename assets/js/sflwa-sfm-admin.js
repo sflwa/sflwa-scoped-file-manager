@@ -4,7 +4,7 @@
  * @package    SFLWA_Scoped_File_Manager
  * @subpackage Assets/JS
  * @version    0.1.0
- * @file-ver   0.1.4
+ * @file-ver   0.1.5
  * @since      0.1.0
  * @author     SFLWA
  * @license    GPL-2.0-or-later
@@ -597,6 +597,13 @@ document.addEventListener( 'DOMContentLoaded', function () {
 
 			const actionsDiv = document.createElement( 'div' );
 			actionsDiv.className = 'sfm-adm-card-actions';
+			if ( ! options.isFolder ) {
+				actionsDiv.appendChild(
+					createIconActionButton( 'Download', 'dashicons-download', '', function () {
+						triggerFileDownload( options.relPath );
+					} )
+				);
+			}
 			actionsDiv.appendChild(
 				createIconActionButton( 'Rename', 'dashicons-edit', '', function () {
 					handleRename( options.relPath, options.name );
